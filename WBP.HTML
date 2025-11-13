@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WBP Exam MCQ App - 110 Questions Edition</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+    :root {
+      --accent-color: #00aaff;
+      --accent-hover: #0088cc;
+      --accent-gold: #ffc107;
+      --correct-color: #28a745;
+      --wrong-color: #dc3545;
+      --text-light: #f0f0f0;
+      --text-dark: #333;
+      --container-bg: rgba(255, 255, 255, 0.1);
+      --border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1f2833, #2c3e50);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      margin: 0;
+      color: var(--text-light);
+    }
+
+    .quiz-container {
+      background: var(--container-bg);
+      padding: 35px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid var(--border-color);
+      max-width: 650px;
+      width: 100%;
+      text-align: center;
+    }
+
+    #welcome-screen, #quiz-screen, #results-screen { display: none; }
+    #welcome-screen.active, #quiz-screen.active, #results-screen.active { display: block; }
+
+    h1, h2, h3 { text-shadow: 0 2px 4px rgba(0,0,0,0.5); font-weight: 700; }
+    h1 { font-size: 32px; } h2 { font-size: 22px; }
+    h3 { font-size: 22px; color: var(--accent-color); } p { color: #ccc; }
+
+    #player-name {
+      width: 80%; padding: 12px; border: 2px solid var(--border-color);
+      border-radius: 10px; font-size: 16px; margin-bottom: 10px;
+      text-align: center; background: rgba(0,0,0,0.3); color: var(--text-light);
+    }
+    #name-error { color: var(--wrong-color); height: 20px; font-weight: bold; }
+    
+    #progress-bar-container { width: 100%; height: 10px; background: rgba(0,0,0,0.3); border-radius: 5px; margin-bottom: 20px; }
+    #progress-bar { width: 0%; height: 100%; background: var(--accent-color); transition: width 0.4s ease; }
+    #timer { font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #ff6b6b; }
+    
+    .option {
+      background: rgba(0,0,0,0.2); padding: 15px; border: 2px solid transparent;
+      border-radius: 10px; margin: 10px 0; cursor: pointer; transition: all 0.3s ease;
+      font-weight: 600; text-align: left; position: relative;
+    }
+    .option:hover:not(.disabled) { background: rgba(0,0,0,0.4); border-color: var(--accent-color); }
+    .option.selected { pointer-events: none; }
+    .option.correct { background: rgba(40, 167, 69, 0.3); border-color: var(--correct-color); }
+    .option.wrong { background: rgba(220, 53, 69, 0.3); border-color: var(--wrong-color); }
+    .option.disabled { opacity: 0.5; pointer-events: none; }
+    .option.hint { border-color: var(--accent-gold); box-shadow: 0 0 15px var(--accent-gold); }
+    .option .feedback-icon { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); }
+    
+    .lifelines-container { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
+    .lifeline-btn {
+      background: rgba(255,255,255,0.1); border: 2px solid var(--accent-gold); color: var(--text-light);
+      padding: 10px 15px; border-radius: 8px; cursor: pointer; transition: all 0.3s;
+      font-weight: bold; font-size: 16px; position: relative;
+    }
+    .lifeline-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .lifeline-count {
+      position: absolute; top: -8px; right: -8px; background: var(--accent-gold);
+      color: var(--text-dark); border-radius: 50%; width: 22px; height: 22px; font-size: 12px;
+      display: flex; justify-content: center; align-items: center; border: 2px solid #fff;
+    }
+
+    .language-selector { margin: 20px 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .lang-btn {
+        padding: 10px 20px; font-size: 16px; background: transparent; color: #fff;
+        border: 2px solid var(--accent-color); border-radius: 8px; cursor: pointer;
+        transition: all 0.3s;
+    }
+    .lang-btn.selected { background: var(--accent-color); box-shadow: 0 0 10px var(--accent-color); }
+    
+    .leaderboard-container { margin-top: 30px; text-align: left; }
+    .leaderboard-item { display: flex; justify-content: space-between; padding: 10px; border-radius: 8px; margin-bottom: 8px; }
+    .leaderboard-item.gold { background: linear-gradient(45deg, #ffd700, #f0c040); color: var(--text-dark); }
+    .leaderboard-item.silver { background: linear-gradient(45deg, #c0c0c0, #e0e0e0); color: var(--text-dark); }
+    .leaderboard-item.bronze { background: linear-gradient(45deg, #cd7f32, #a0522d); }
+    .leaderboard-item.normal { background: #f0f0f0; color: var(--text-dark); }
+    
+    .btn { margin-top: 15px; padding: 15px 30px; background: linear-gradient(45deg, var(--accent-color), var(--accent-hover)); color: #fff; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <div id="welcome-screen" class="active">
+        <h1 id="welcome-title">WBP Exam MCQ Challenge</h1>
+        <div class="language-selector">
+            <button class="lang-btn" id="lang-en" onclick="setLanguage('en')">English</button>
+            <button class="lang-btn" id="lang-hi" onclick="setLanguage('hi')">हिंदी</button>
+            <button class="lang-btn" id="lang-bn" onclick="setLanguage('bn')">বাংলা</button>
+            <button class="lang-btn" id="lang-ne" onclick="setLanguage('ne')">नेपाली</button>
+        </div>
+        <p id="welcome-subtitle">Enter your name to start the quiz!</p>
+        <input type="text" id="player-name" placeholder="Enter Your Name">
+        <div id="name-error"></div>
+        <button class="btn" id="startBtn" onclick="startExam()">🚀 Start Exam</button>
+        <div class="leaderboard-container" id="welcome-leaderboard"></div>
+    </div>
+    
+    <div id="quiz-screen">
+        <div id="progress-bar-container"><div id="progress-bar"></div></div>
+        <div id="timer"></div>
+        <h2 id="question"></h2>
+        <div id="options"></div>
+        <div class="lifelines-container">
+            <button class="lifeline-btn" id="lifeline-5050" onclick="useFiftyFifty()">50:50<span class="lifeline-count" id="count-5050"></span></button>
+            <button class="lifeline-btn" id="lifeline-skip" onclick="useSkip()">Skip<span class="lifeline-count" id="count-skip"></span></button>
+            <button class="lifeline-btn" id="lifeline-hint" onclick="useHint()">Hint<span class="lifeline-count" id="count-hint"></span></button>
+        </div>
+        <button id="nextBtn" class="btn" onclick="nextQuestion()" style="display:none;">Next</button>
+    </div>
+
+    <div id="results-screen">
+        <h2 id="result-title"></h2>
+        <p><span id="congrats-text"></span>, <span id="result-player-name"></span>!</p>
+        <p style="font-size: 24px; font-weight: bold;"><span id="final-score-text"></span>: <span id="final-score-val"></span></p>
+        <button class="btn" id="playAgainBtn" onclick="restartExam()"></button>
+        <div class="leaderboard-container" id="results-leaderboard"></div>
+    </div>
+  </div>
+
+  <script>
+    const questions = {
+        en: [
+            // Previous 60 questions...
+            {q:"What is the capital of India?", options:["Mumbai","Kolkata","New Delhi","Chennai"], correct:2}, {q:"What does WBP stand for?", options:["West Bengal Police","World Bank Project","Wireless Base Point","West Bengal Parliament"], correct:0}, {q:"What is 2 + 2?", options:["3","4","5","6"], correct:1}, {q:"Which river flows through Kolkata?", options:["Ganges","Yamuna","Hooghly","Narmada"], correct:2}, {q:"Who is the President of India (as of 2025)?", options:["Narendra Modi","Droupadi Murmu","Pranab Mukherjee","Amit Shah"], correct:1}, {q:"What is the largest planet?", options:["Earth","Mars","Jupiter","Venus"], correct:2}, {q:"What is the national animal of India?", options:["Lion","Tiger","Elephant","Deer"], correct:1}, {q:"Who wrote the epic 'Ramayana'?", options:["Valmiki","Tulsidas","Kalidas","Veda Vyasa"], correct:0}, {q:"Which city is 'Pink City'?", options:["Jaipur","Delhi","Agra","Varanasi"], correct:0}, {q:"Fastest land animal?", options:["Cheetah","Tiger","Horse","Deer"], correct:0},
+            {q:"Author of 'Anandamath'?", options:["Rabindranath Tagore","Bankim Chandra Chattopadhyay","Sarat Chandra Chattopadhyay","Kazi Nazrul Islam"], correct:1}, {q:"Highest peak in West Bengal?", options:["Phalut","Sandakphu","Tonglu","Tiger Hill"], correct:1}, {q:"First Viceroy of India?", options:["Lord Curzon","Lord Canning","Lord Dalhousie","Lord Mountbatten"], correct:1}, {q:"Scurvy is caused by deficiency of which vitamin?", options:["Vitamin A","Vitamin B","Vitamin C","Vitamin D"], correct:2}, {q:"Who composed 'Gita Govinda'?", options:["Chandidas","Jnanadas","Jayadeva","Vidyapati"], correct:2}, {q:"When did Jallianwala Bagh massacre happen?", options:["1919","1920","1921","1922"], correct:0}, {q:"Which district is 'Rice Bowl of Bengal'?", options:["Hooghly","Nadia","Purba Bardhaman","Murshidabad"], correct:2}, {q:"When was Indian Constitution adopted?", options:["26 Jan, 1950","15 Aug, 1947","26 Nov, 1949","9 Dec, 1946"], correct:2}, {q:"Hottest planet in solar system?", options:["Mercury","Venus","Mars","Jupiter"], correct:1}, {q:"Who said 'Swaraj is my birthright'?", options:["M. Gandhi","J. Nehru","Bal Gangadhar Tilak","S. C. Bose"], correct:2},
+            {q:"Gateway of India is in?", options:["Kolkata","Mumbai","Delhi","Chennai"], correct:1}, {q:"Deficiency of Vitamin D causes?", options:["Night Blindness","Rickets","Scurvy","Beri-beri"], correct:1}, {q:"Where did G. Buddha attain Nirvana?", options:["Lumbini","Bodh Gaya","Sarnath","Kushinagar"], correct:1}, {q:"State animal of West Bengal?", options:["Royal Bengal Tiger","Elephant","Fishing Cat","Rhinoceros"], correct:2}, {q:"First Speaker of the Lok Sabha?", options:["S. V. Patel","G. V. Mavalankar","Dr. Rajendra Prasad","S. Radhakrishnan"], correct:1}, {q:"Bones in human body?", options:["206","208","300","306"], correct:0}, {q:"First martyr of Sepoy Mutiny?", options:["Rani Lakshmibai","Mangal Pandey","Tipu Sultan","Nana Saheb"], correct:1}, {q:"Longest river in India?", options:["Ganges","Yamuna","Brahmaputra","Godavari"], correct:0}, {q:"'Quit India' movement started in?", options:["1940","1942","1945","1947"], correct:1}, {q:"'Laughing Gas' is?", options:["Nitrous Oxide","Nitrogen Dioxide","Carbon Monoxide","Sulfur Dioxide"], correct:0},
+            {q:"Who introduced 'Din-i-Ilahi'?", options:["Babur","Akbar","Shah Jahan","Aurangzeb"], correct:1}, {q:"First CM of West Bengal?", options:["Dr. B. C. Roy","P. C. Ghosh","Ajoy Mukherjee","S. S. Ray"], correct:1}, {q:"Who is 'Light of Asia'?", options:["Mahavira","Gautam Buddha","Ashoka","Alexander"], correct:1}, {q:"First female President of India?", options:["Indira Gandhi","Sarojini Naidu","Pratibha Patil","Droupadi Murmu"], correct:2}, {q:"'Napoleon of India' is?", options:["Chandragupta I","Samudragupta","Chandragupta II","Kumaragupta"], correct:1}, {q:"Founder of 'Indian Republican Army'?", options:["R. B. Bose","C. R. Das","S. C. Bose","Surya Sen"], correct:3}, {q:"'Sorrow of Bengal' river?", options:["Damodar","Mahananda","Teesta","Bhagirathi"], correct:0}, {q:"Fundamental rights in Indian Constitution?", options:["5","6","7","8"], correct:1}, {q:"Instrument to measure air pressure?", options:["Lactometer","Barometer","Ammeter","Hydrometer"], correct:1}, {q:"Editor of 'Harijan' newspaper?", options:["B. R. Ambedkar","J. Phule","Mahatma Gandhi","J. Nehru"], correct:2},
+            {q:"'Spice Garden of India' state?", options:["Karnataka","Kerala","Tamil Nadu","Andhra Pradesh"], correct:1}, {q:"Battle of Plassey was in?", options:["1757","1761","1764","1857"], correct:0}, {q:"'Panchayati Raj' first started in?", options:["Andhra Pradesh","Bihar","Rajasthan","Gujarat"], correct:2}, {q:"Metal mixed with gold to make it harder?", options:["Iron","Copper","Zinc","Aluminium"], correct:1}, {q:"Who composed 'Ramcharitmanas'?", options:["Valmiki","Tulsidas","Kalidas","Kabir"], correct:1}, {q:"Largest district of West Bengal?", options:["North 24 Pgs","South 24 Pgs","Paschim Medinipur","Purba Bardhaman"], correct:1}, {q:"Founder of 'Arya Samaj'?", options:["R. R. Roy","Swami Dayananda Saraswati","Swami Vivekananda","I. C. Vidyasagar"], correct:1}, {q:"Where was 'Azad Hind Fauj' formed?", options:["Tokyo","Berlin","Singapore","Rangoon"], correct:2}, {q:"'Heart and soul' of Constitution (by Ambedkar)?", options:["Article 21","Article 24","Article 32","Article 356"], correct:2}, {q:"Vitamin that helps blood clotting?", options:["Vitamin A","Vitamin C","Vitamin E","Vitamin K"], correct:3},
+            {q:"Author of 'Poverty and Un-British Rule in India'?", options:["R. C. Dutt","Dadabhai Naoroji","J. Nehru","M. Gandhi"], correct:1}, {q:"Who declared Sundarbans a 'World Heritage Site'?", options:["UNICEF","UNESCO","WHO","FAO"], correct:1}, {q:"Spokes in 'Ashoka Chakra'?", options:["20","22","24","26"], correct:2}, {q:"Author of 'Discovery of India'?", options:["Mahatma Gandhi","Jawaharlal Nehru","Sardar Patel","A. P. J. Abdul Kalam"], correct:1}, {q:"A leader of Santhal rebellion?", options:["Tilka Majhi","Birsa Munda","Sidhu","Kanhu"], correct:2}, {q:"Designer of Indian Rupee symbol (₹)?", options:["D. Udaya Kumar","Rakesh Sharma","Amartya Sen","Raghuram Rajan"], correct:0}, {q:"Founder of 'Atmiya Sabha'?", options:["K. C. Sen","Raja Ram Mohan Roy","D. Tagore","S. Sastri"], correct:1}, {q:"Which Mughal emperor was 'Zinda Pir'?", options:["Akbar","Jahangir","Shah Jahan","Aurangzeb"], correct:3}, {q:"Largest coffee producer state in India?", options:["Tamil Nadu","Kerala","Andhra Pradesh","Karnataka"], correct:3}, {q:"Founder of 'Swadesh Bandhab Samiti'?", options:["P. B. Das","Ashwini Kumar Dutta","B. K. Ghosh","Surya Sen"], correct:1},
+            
+            // New 50 Questions
+            {q:"Which was a port city of the Indus Valley Civilization?", options:["Harappa","Lothal","Mohenjo-daro","Kalibangan"], correct:1},
+            {q:"Who was the patron of the Third Buddhist Council?", options:["Kanishka","Ashoka","Chandragupta Maurya","Harshavardhana"], correct:1},
+            {q:"Who founded the Mauryan Empire?", options:["Ashoka","Bindusara","Chandragupta Maurya","Ajatashatru"], correct:2},
+            {q:"Which Sultan of Delhi introduced 'market control policy'?", options:["Iltutmish","Balban","Firoz Shah Tughlaq","Alauddin Khilji"], correct:3},
+            {q:"The Battle of Buxar was fought in which year?", options:["1757","1761","1764","1772"], correct:2},
+            {q:"Who introduced the Permanent Settlement in Bengal?", options:["Lord Curzon","Lord Wellesley","Lord Cornwallis","Warren Hastings"], correct:2},
+            {q:"Who was the first President of the Indian National Congress?", options:["A. O. Hume","W. C. Bonnerjee","Dadabhai Naoroji","G. K. Gokhale"], correct:1},
+            {q:"From where did the Dandi March start?", options:["Dandi","Porbandar","Sabarmati Ashram","Wardha"], correct:2},
+            {q:"The Simon Commission visited India in which year?", options:["1927","1928","1929","1930"], correct:1},
+            {q:"The 'Poorna Swaraj' resolution was passed in which session of Congress?", options:["Karachi","Lahore","Calcutta","Lucknow"], correct:1},
+            {q:"Which is the highest dam in India?", options:["Bhakra Dam","Sardar Sarovar Dam","Tehri Dam","Hirakud Dam"], correct:2},
+            {q:"Which is the oldest mountain range in India?", options:["Himalayas","Vindhyas","Aravalli","Satpura"], correct:2},
+            {q:"The Tropic of Cancer passes through how many Indian states?", options:["6","7","8","9"], correct:2},
+            {q:"Which river is known as 'Dakshin Ganga'?", options:["Krishna","Kaveri","Mahanadi","Godavari"], correct:3},
+            {q:"Which state is the largest producer of tea in India?", options:["West Bengal","Assam","Kerala","Karnataka"], correct:1},
+            {q:"Chilka Lake, the largest saltwater lake in India, is located in?", options:["Andhra Pradesh","Odisha","Tamil Nadu","West Bengal"], correct:1},
+            {q:"The Farakka Barrage is constructed on which river?", options:["Brahmaputra","Damodar","Ganges","Teesta"], correct:2},
+            {q:"Who is considered the head of the Indian state?", options:["Prime Minister","President","Chief Justice","Vice President"], correct:1},
+            {q:"What is the minimum age to be a member of the Lok Sabha?", options:["21 years","25 years","30 years","35 years"], correct:1},
+            {q:"Who administers the oath of office to the President of India?", options:["Prime Minister","Vice President","Speaker of Lok Sabha","Chief Justice of India"], correct:3},
+            {q:"Which amendment of the Constitution is known as the 'Mini-Constitution'?", options:["42nd","44th","73rd","74th"], correct:0},
+            {q:"The Right to Property was removed from Fundamental Rights and made a...?", options:["Social Right","Political Right","Legal Right","Human Right"], correct:2},
+            {q:"Who appoints the Governor of a state in India?", options:["Prime Minister","Chief Minister","President","State Legislature"], correct:2},
+            {q:"How many schedules are there in the Indian Constitution?", options:["8","10","12","14"], correct:2},
+            {q:"A Money Bill can only be introduced in the...?", options:["Rajya Sabha","Lok Sabha","Both Houses","None of the above"], correct:1},
+            {q:"Who is the ex-officio chairman of NITI Aayog?", options:["President","Finance Minister","Home Minister","Prime Minister"], correct:3},
+            {q:"The first general elections in independent India were held in?", options:["1947-48","1950-51","1951-52","1956-57"], correct:2},
+            {q:"Which organelle is known as the 'powerhouse of the cell'?", options:["Nucleus","Ribosome","Mitochondria","Lysosome"], correct:2},
+            {q:"What is the pH value of pure water?", options:["6","7","8","9"], correct:1},
+            {q:"What is the chemical name of Vitamin C?", options:["Retinol","Thiamine","Ascorbic Acid","Calciferol"], correct:2},
+            {q:"Which device is used to measure electric current?", options:["Voltmeter","Ammeter","Galvanometer","Potentiometer"], correct:1},
+            {q:"Which gas is commonly filled in electric bulbs?", options:["Oxygen","Hydrogen","Carbon Dioxide","Argon"], correct:3},
+            {q:"What is the SI unit of force?", options:["Joule","Watt","Newton","Pascal"], correct:2},
+            {q:"Which element is common to all acids?", options:["Oxygen","Carbon","Sulphur","Hydrogen"], correct:3},
+            {q:"Deficiency of Iodine causes which disease?", options:["Scurvy","Goitre","Rickets","Beri-beri"], correct:1},
+            {q:"The red color of human blood is due to?", options:["Plasma","Platelets","Hemoglobin","WBC"], correct:2},
+            {q:"Which is the lightest gas?", options:["Helium","Nitrogen","Hydrogen","Oxygen"], correct:2},
+            {q:"Who was the first Indian to win the Nobel Prize?", options:["C. V. Raman","Amartya Sen","Rabindranath Tagore","Mother Teresa"], correct:2},
+            {q:"Who is known as the 'Iron Man of India'?", options:["Jawaharlal Nehru","Sardar Vallabhbhai Patel","Mahatma Gandhi","Subhas Chandra Bose"], correct:1},
+            {q:"Where is the headquarters of ISRO located?", options:["Mumbai","New Delhi","Hyderabad","Bengaluru"], correct:3},
+            {q:"What is the full form of GST?", options:["Goods and Sales Tax","General Sales Tax","Goods and Services Tax","General Services Tax"], correct:2},
+            {q:"When is National Voters' Day celebrated in India?", options:["January 25","March 8","June 5","October 24"], correct:0},
+            {q:"Who wrote the Indian national anthem, 'Jana Gana Mana'?", options:["Bankim Chandra Chatterjee","Sarojini Naidu","Rabindranath Tagore","Swami Vivekananda"], correct:2},
+            {q:"Who was the first woman IPS officer in India?", options:["Anna Chandy","Leila Seth","Kiran Bedi","Kamini Roy"], correct:2},
+            {q:"What is the study of birds called?", options:["Oncology","Ornithology","Entomology","Herpetology"], correct:1},
+            {q:"Gidda is a popular folk dance of which state?", options:["Rajasthan","Gujarat","Punjab","Haryana"], correct:2},
+            {q:"Who founded the Brahmo Samaj?", options:["Swami Vivekananda","Dayananda Saraswati","Raja Ram Mohan Roy","I. C. Vidyasagar"], correct:2},
+            {q:"Who was the first woman to climb Mount Everest?", options:["Bachendri Pal","Santosh Yadav","Junko Tabei","Arunima Sinha"], correct:2},
+            {q:"Which is the largest bone in the human body?", options:["Stapes","Humerus","Femur","Tibia"], correct:2},
+            {q:"What is the capital of Australia?", options:["Sydney","Melbourne","Canberra","Perth"], correct:2}
+        ],
+        hi: [
+            // Previous 60 questions...
+            {q:"भारत की राजधानी क्या है?", options:["मुंबई","कोलकाता","नई दिल्ली","चेन्नई"], correct:2}, {q:"WBP का पूरा नाम क्या है?", options:["पश्चिम बंगाल पुलिस","विश्व बैंक परियोजना","वायरलेस बेस प्वाइंट","पश्चिम बंगाल संसद"], correct:0}, {q:"2 + 2 कितना होता है?", options:["3","4","5","6"], correct:1}, {q:"कोलकाता किस नदी के किनारे बसा है?", options:["गंगा","यमुना","हुगली","नर्मदा"], correct:2}, {q:"भारत के राष्ट्रपति कौन हैं (2025 तक)?", options:["नरेंद्र मोदी","द्रौपदी मुर्मू","प्रणब मुखर्जी","अमित शाह"], correct:1}, {q:"सबसे बड़ा ग्रह कौन सा है?", options:["पृथ्वी","मंगल","बृहस्पति","शुक्र"], correct:2}, {q:"भारत का राष्ट्रीय पशु कौन है?", options:["शेर","बाघ","हाथी","हिरण"], correct:1}, {q:"'रामायण' किसने लिखा था?", options:["वाल्मीकि","तुलसीदास","कालिदास","वेद व्यास"], correct:0}, {q:"'गुलाबी शहर' कौन सा है?", options:["जयपुर","दिल्ली","आगरा","वाराणसी"], correct:0}, {q:"सबसे तेज़ ज़मीनी जानवर?", options:["चीता","बाघ","घोड़ा","हिरण"], correct:0},
+            {q:"'आनंदमठ' के लेखक कौन हैं?", options:["रवींद्रनाथ टैगोर","बंकिम चंद्र चट्टोपाध्याय","शरत चंद्र चट्टोपाध्याय","काज़ी नज़रुल इस्लाम"], correct:1}, {q:"पश्चिम बंगाल की सबसे ऊँची चोटी?", options:["फालूट","संदकफू","टोंगलू","टाइगर हिल"], correct:1}, {q:"भारत के पहले वायसराय कौन थे?", options:["लॉर्ड कर्जन","लॉर्ड कैनिंग","लॉर्ड डलहौज़ी","लॉर्ड माउंटबेटन"], correct:1}, {q:"स्कर्वी किस विटामिन की कमी से होता है?", options:["विटामिन A","विटामिन B","विटामिन C","विटामिन D"], correct:2}, {q:"'गीत गोविंद' की रचना किसने की?", options:["चंडीदास","ज्ञानदास","जयदेव","विद्यापति"], correct:2}, {q:"जलियाँवाला बाग हत्याकांड कब हुआ?", options:["1919","1920","1921","1922"], correct:0}, {q:"'बंगाल का चावल का कटोरा' किस जिले को कहते हैं?", options:["हुगली","नदिया","पूर्व बर्धमान","मुर्शिदाबाद"], correct:2}, {q:"भारत का संविधान कब अपनाया गया?", options:["26 जन, 1950","15 अग, 1947","26 नवं, 1949","9 दिसं, 1946"], correct:2}, {q:"सौरमंडल का सबसे गर्म ग्रह?", options:["बुध","शुक्र","मंगल","बृहस्पति"], correct:1}, {q:"'स्वराज मेरा जन्मसिद्ध अधिकार है' किसने कहा?", options:["म. गांधी","ज. नेहरू","बाल गंगाधर तिलक","स. च. बोस"], correct:2},
+            {q:"गेटवे ऑफ इंडिया कहाँ है?", options:["कोलकाता","मुंबई","दिल्ली","चेन्नई"], correct:1}, {q:"विटामिन D की कमी से होता है?", options:["रतौंधी","रिकेट्स","स्कर्वी","बेरी-बेरी"], correct:1}, {q:"गौतम बुद्ध ने निर्वाण कहाँ प्राप्त किया?", options:["लुंबिनी","बोधगया","सारनाथ","कुशीनगर"], correct:1}, {q:"पश्चिम बंगाल का राजकीय पशु?", options:["रॉयल बंगाल टाइगर","हाथी","फिशिंग कैट","गैंडा"], correct:2}, {q:"लोकसभा के पहले अध्यक्ष?", options:["सरदार पटेल","जी. वी. मावलंकर","डॉ. राजेंद्र प्रसाद","एस. राधाकृष्णन"], correct:1}, {q:"मानव शरीर में हड्डियाँ?", options:["206","208","300","306"], correct:0}, {q:"सिपाही विद्रोह के पहले शहीद?", options:["रानी लक्ष्मीबाई","मंगल पांडे","टीपू सुल्तान","नाना साहब"], correct:1}, {q:"भारत की सबसे लंबी नदी?", options:["गंगा","यमुना","ब्रह्मपुत्र","गोदावरी"], correct:0}, {q:"'भारत छोड़ो' आंदोलन शुरू हुआ?", options:["1940","1942","1945","1947"], correct:1}, {q:"'लाफिंग गैस' है?", options:["नाइट्रस ऑक्साइड","नाइट्रोजन डाइऑक्साइड","कार्बन मोनोऑक्साइड","सल्फर डाइऑक्साइड"], correct:0},
+            {q:"'दीन-ए-इलाही' किसने शुरू किया?", options:["बाबर","अकबर","शाहजहाँ","औरंगजेब"], correct:1}, {q:"पश्चिम बंगाल के पहले मुख्यमंत्री?", options:["डॉ. बी. सी. रॉय","पी. सी. घोष","अजय मुखर्जी","एस. एस. राय"], correct:1}, {q:"'एशिया का प्रकाश' किसे कहते हैं?", options:["महावीर","गौतम बुद्ध","अशोक","सिकंदर"], correct:1}, {q:"भारत की पहली महिला राष्ट्रपति?", options:["इंदिरा गांधी","सरोजिनी नायडू","प्रतिभा पाटिल","द्रौपदी मुर्मू"], correct:2}, {q:"'भारत का नेपोलियन' है?", options:["चंद्रगुप्त I","समुद्रगुप्त","चंद्रगुप्त II","कुमारगुप्त"], correct:1}, {q:"'इंडियन रिपब्लिकन आर्मी' के संस्थापक?", options:["रास बिहारी बोस","चित्तरंजन दास","सुभाष चंद्र बोस","सूर्य सेन"], correct:3}, {q:"'बंगाल का शोक' नदी?", options:["दामोदर","महानंदा","तीस्ता","भागीरथी"], correct:0}, {q:"भारतीय संविधान में मौलिक अधिकार?", options:["5","6","7","8"], correct:1}, {q:"वायु दाब मापने का यंत्र?", options:["लैक्टोमीटर","बैरोमीटर","एमीटर","हाइड्रोमीटर"], correct:1}, {q:"'हरिजन' अखबार के संपादक?", options:["बी. आर. अंबेडकर","ज्योतिबा फुले","महात्मा गांधी","ज. नेहरू"], correct:2},
+            {q:"'भारत का मसाला उद्यान' राज्य?", options:["कर्नाटक","केरल","तमिलनाडु","आंध्र प्रदेश"], correct:1}, {q:"प्लासी का युद्ध कब हुआ?", options:["1757","1761","1764","1857"], correct:0}, {q:"'पंचायती राज' सबसे पहले शुरू हुआ?", options:["आंध्र प्रदेश","बिहार","राजस्थान","गुजरात"], correct:2}, {q:"सोने को कठोर बनाने के लिए मिश्रित धातु?", options:["लोहा","तांबा","जस्ता","एल्यूमीनियम"], correct:1}, {q:"'रामचरितमानस' की रचना किसने की?", options:["वाल्मीकि","तुलसीदास","कालिदास","कबीर"], correct:1}, {q:"पश्चिम बंगाल का सबसे बड़ा जिला?", options:["उत्तर 24 परगना","दक्षिण 24 परगना","पश्चिम मेदिनीपुर","पूर्व बर्धमान"], correct:1}, {q:"'आर्य समाज' के संस्थापक?", options:["राजा राम मोहन राय","स्वामी दयानंद सरस्वती","स्वामी विवेकानंद","ई. सी. विद्यासागर"], correct:1}, {q:"'आजाद हिंद फौज' का गठन कहाँ हुआ?", options:["टोक्यो","बर्लिन","सिंगापुर","रंगून"], correct:2}, {q:"संविधान का 'हृदय और आत्मा' (अंबेडकर द्वारा)?", options:["अनुच्छेद 21","अनुच्छेद 24","अनुच्छेद 32","अनुच्छेद 356"], correct:2}, {q:"रक्त का थक्का बनाने वाला विटामिन?", options:["विटामिन A","विटामिन C","विटामिन E","विटामिन K"], correct:3},
+            {q:"'पॉवर्टी एंड अन-ब्रिटिश रूल इन इंडिया' के लेखक?", options:["आर. सी. दत्त","दादाभाई नौरोजी","ज. नेहरू","म. गांधी"], correct:1}, {q:"सुंदरबन को 'विश्व धरोहर स्थल' किसने घोषित किया?", options:["यूनिसेफ","यूनेस्को","डब्ल्यूएचओ","एफएओ"], correct:1}, {q:"'अशोक चक्र' में तीलियाँ?", options:["20","22","24","26"], correct:2}, {q:"'डिस्कवरी ऑफ इंडिया' के लेखक?", options:["महात्मा गांधी","जवाहरलाल नेहरू","सरदार पटेल","ए. पी. जे. अब्दुल कलाम"], correct:1}, {q:"संथाल विद्रोह के एक नेता?", options:["तिलका मांझी","बिरसा मुंडा","सिद्धू","कान्हू"], correct:2}, {q:"भारतीय रुपये (₹) के प्रतीक के डिजाइनर?", options:["डी. उदय कुमार","राकेश शर्मा","अमर्त्य सेन","रघुराम राजन"], correct:0}, {q:"'आत्मीय सभा' के संस्थापक?", options:["के. सी. सेन","राजा राम मोहन राय","डी. टैगोर","एस. शास्त्री"], correct:1}, {q:"कौन सा मुगल सम्राट 'जिंदा पीर' था?", options:["अकबर","जहाँगीर","शाहजहाँ","औरंगजेब"], correct:3}, {q:"भारत में सबसे बड़ा कॉफी उत्पादक राज्य?", options:["तमिलनाडु","केरल","आंध्र प्रदेश","कर्नाटक"], correct:3}, {q:"'स्वदेश बांधब समिति' के संस्थापक?", options:["पी. बी. दास","अश्विनी कुमार दत्ता","बी. के. घोष","सूर्य सेन"], correct:1},
+            
+            // New 50 Questions
+            {q:"सिंधु घाटी सभ्यता का बंदरगाह शहर कौन सा था?", options:["हड़प्पा","लोथल","मोहनजो-दड़ो","कालीबंगन"], correct:1},
+            {q:"तृतीय बौद्ध संगीति के संरक्षक कौन थे?", options:["कनिष्क","अशोक","चंद्रगुप्त मौर्य","हर्षवर्धन"], correct:1},
+            {q:"मौर्य साम्राज्य की स्थापना किसने की?", options:["अशोक","बिंदुसार","चंद्रगुप्त मौर्य","अजातशत्रु"], correct:2},
+            {q:"दिल्ली के किस सुल्तान ने 'बाजार नियंत्रण नीति' शुरू की?", options:["इल्तुतमिश","बलबन","फिरोज शाह तुगलक","अलाउद्दीन खिलजी"], correct:3},
+            {q:"बक्सर का युद्ध किस वर्ष लड़ा गया था?", options:["1757","1761","1764","1772"], correct:2},
+            {q:"बंगाल में स्थायी बंदोबस्त किसने लागू किया?", options:["लॉर्ड कर्जन","लॉर्ड वेलेस्ली","लॉर्ड कॉर्नवालिस","वारेन हेस्टिंग्स"], correct:2},
+            {q:"भारतीय राष्ट्रीय कांग्रेस के पहले अध्यक्ष कौन थे?", options:["ए. ओ. ह्यूम","डब्ल्यू. सी. बनर्जी","दादाभाई नौरोजी","जी. के. गोखले"], correct:1},
+            {q:"दांडी मार्च कहाँ से शुरू हुआ?", options:["दांडी","पोरबंदर","साबरमती आश्रम","वर्धा"], correct:2},
+            {q:"साइमन कमीशन किस वर्ष भारत आया था?", options:["1927","1928","1929","1930"], correct:1},
+            {q:"'पूर्ण स्वराज' का प्रस्ताव कांग्रेस के किस अधिवेशन में पारित किया गया था?", options:["कराची","लाहौर","कलकत्ता","लखनऊ"], correct:1},
+            {q:"भारत का सबसे ऊँचा बाँध कौन सा है?", options:["भाखड़ा बांध","सरदार सरोवर बांध","टिहरी बांध","हीराकुंड बांध"], correct:2},
+            {q:"भारत की सबसे पुरानी पर्वत श्रृंखला कौन सी है?", options:["हिमालय","विंध्य","अरावली","सतपुड़ा"], correct:2},
+            {q:"कर्क रेखा कितने भारतीय राज्यों से होकर गुजरती है?", options:["6","7","8","9"], correct:2},
+            {q:"किस नदी को 'दक्षिण गंगा' के नाम से जाना जाता है?", options:["कृष्णा","कावेरी","महानदी","गोदावरी"], correct:3},
+            {q:"भारत का सबसे बड़ा चाय उत्पादक राज्य कौन सा है?", options:["पश्चिम बंगाल","असम","केरल","कर्नाटक"], correct:1},
+            {q:"चिल्का झील, भारत की सबसे बड़ी खारे पानी की झील, कहाँ स्थित है?", options:["आंध्र प्रदेश","ओडिशा","तमिलनाडु","पश्चिम बंगाल"], correct:1},
+            {q:"फरक्का बैराज किस नदी पर बनाया गया है?", options:["ब्रह्मपुत्र","दामोदर","गंगा","तीस्ता"], correct:2},
+            {q:"भारतीय राज्य का प्रमुख किसे माना जाता है?", options:["प्रधानमंत्री","राष्ट्रपति","मुख्य न्यायाधीश","उपराष्ट्रपति"], correct:1},
+            {q:"लोकसभा का सदस्य बनने के लिए न्यूनतम आयु क्या है?", options:["21 वर्ष","25 वर्ष","30 वर्ष","35 वर्ष"], correct:1},
+            {q:"भारत के राष्ट्रपति को पद की शपथ कौन दिलाता है?", options:["प्रधानमंत्री","उपराष्ट्रपति","लोकसभा अध्यक्ष","भारत के मुख्य न्यायाधीश"], correct:3},
+            {q:"संविधान के किस संशोधन को 'लघु-संविधान' कहा जाता है?", options:["42वां","44वां","73वां","74वां"], correct:0},
+            {q:"संपत्ति के अधिकार को मौलिक अधिकारों से हटाकर एक ... बनाया गया?", options:["सामाजिक अधिकार","राजनीतिक अधिकार","कानूनी अधिकार","मानव अधिकार"], correct:2},
+            {q:"भारत में किसी राज्य के राज्यपाल की नियुक्ति कौन करता है?", options:["प्रधानमंत्री","मुख्यमंत्री","राष्ट्रपति","राज्य विधानमंडल"], correct:2},
+            {q:"भारतीय संविधान में कितनी अनुसूचियाँ हैं?", options:["8","10","12","14"], correct:2},
+            {q:"धन विधेयक केवल ... में प्रस्तुत किया जा सकता है?", options:["राज्यसभा","लोकसभा","दोनों सदनों","कोई नहीं"], correct:1},
+            {q:"नीति आयोग का पदेन अध्यक्ष कौन होता है?", options:["राष्ट्रपति","वित्त मंत्री","गृह मंत्री","प्रधानमंत्री"], correct:3},
+            {q:"स्वतंत्र भारत में पहला आम चुनाव कब हुआ था?", options:["1947-48","1950-51","1951-52","1956-57"], correct:2},
+            {q:"किस कोशिकांग को 'कोशिका का पावरहाउस' कहा जाता है?", options:["नाभिक","राइबोसोम","माइटोकॉन्ड्रिया","लाइसोसोम"], correct:2},
+            {q:"शुद्ध जल का pH मान क्या है?", options:["6","7","8","9"], correct:1},
+            {q:"विटामिन C का रासायनिक नाम क्या है?", options:["रेटिनॉल","थायमिन","एस्कॉर्बिक एसिड","कैल्सीफेरॉल"], correct:2},
+            {q:"विद्युत धारा को मापने के लिए किस उपकरण का उपयोग किया जाता है?", options:["वोल्टमीटर","एमीटर","गैल्वेनोमीटर","पोटेंशियोमीटर"], correct:1},
+            {q:"बिजली के बल्बों में सामान्यतः कौन सी गैस भरी जाती है?", options:["ऑक्सीजन","हाइड्रोजन","कार्बन डाइऑक्साइड","आर्गन"], correct:3},
+            {q:"बल का SI मात्रक क्या है?", options:["जूल","वाट","न्यूटन","पास्कल"], correct:2},
+            {q:"कौन सा तत्व सभी अम्लों में समान है?", options:["ऑक्सीजन","कार्बन","सल्फर","हाइड्रोजन"], correct:3},
+            {q:"आयोडीन की कमी से कौन सा रोग होता है?", options:["स्कर्वी","घेंघा","रिकेट्स","बेरी-बेरी"], correct:1},
+            {q:"मानव रक्त का लाल रंग किसके कारण होता है?", options:["प्लाज्मा","प्लेटलेट्स","हीमोग्लोबिन","डब्ल्यूबीसी"], correct:2},
+            {q:"सबसे हल्की गैस कौन सी है?", options:["हीलियम","नाइट्रोजन","हाइड्रोजन","ऑक्सीजन"], correct:2},
+            {q:"नोबेल पुरस्कार जीतने वाले पहले भारतीय कौन थे?", options:["सी. वी. रमन","अमर्त्य सेन","रवींद्रनाथ टैगोर","मदर टेरेसा"], correct:2},
+            {q:"'भारत के लौह पुरुष' के रूप में किसे जाना जाता है?", options:["जवाहरलाल नेहरू","सरदार वल्लभभाई पटेल","महात्मा गांधी","सुभाष चंद्र बोस"], correct:1},
+            {q:"इसरो का मुख्यालय कहाँ स्थित है?", options:["मुंबई","नई दिल्ली","हैदराबाद","बेंगलुरु"], correct:3},
+            {q:"GST का पूर्ण रूप क्या है?", options:["गुड्स एंड सेल्स टैक्स","जनरल सेल्स टैक्स","गुड्स एंड सर्विसेज टैक्स","जनरल सर्विसेज टैक्स"], correct:2},
+            {q:"भारत में राष्ट्रीय मतदाता दिवस कब मनाया जाता है?", options:["25 जनवरी","8 मार्च","5 जून","24 अक्टूबर"], correct:0},
+            {q:"भारत का राष्ट्रगान 'जन गण मन' किसने लिखा?", options:["बंकिम चंद्र चटर्जी","सरोजिनी नायडू","रवींद्रनाथ टैगोर","स्वामी विवेकानंद"], correct:2},
+            {q:"भारत की पहली महिला आईपीएस अधिकारी कौन थीं?", options:["अन्ना चांडी","लीला सेठ","किरण बेदी","कामिनी रॉय"], correct:2},
+            {q:"पक्षियों के अध्ययन को क्या कहा जाता है?", options:["ऑन्कोलॉजी","ओर्निथोलॉजी","एंटोमोलॉजी","हर्पेटोलॉजी"], correct:1},
+            {q:"गिद्दा किस राज्य का एक लोकप्रिय लोक नृत्य है?", options:["राजस्थान","गुजरात","पंजाब","हरियाणा"], correct:2},
+            {q:"ब्रह्म समाज की स्थापना किसने की?", options:["स्वामी विवेकानंद","दयानंद सरस्वती","राजा राम मोहन राय","ई. सी. विद्यासागर"], correct:2},
+            {q:"माउंट एवरेस्ट पर चढ़ने वाली पहली महिला कौन थीं?", options:["बछेंद्री पाल","संतोष यादव","जंको ताबेई","अरुणिमा सिन्हा"], correct:2},
+            {q:"मानव शरीर की सबसे बड़ी हड्डी कौन सी है?", options:["स्टेपीज़","ह्यूमरस","फीमर","टिबिया"], correct:2},
+            {q:"ऑस्ट्रेलिया की राजधानी क्या है?", options:["सिडनी","मेलबर्न","कैनबरा","पर्थ"], correct:2}
+        ],
+        bn: [
+            // Previous 60 questions...
+            {q:"ভারতের রাজধানী কি?", options:["মুম্বাই","কলকাতা","নয়া দিল্লি","চেন্নাই"], correct:2}, {q:"WBP-এর পুরো নাম কি?", options:["পশ্চিমবঙ্গ পুলিশ","বিশ্ব ব্যাংক প্রকল্প","ওয়্যারলেস বেস পয়েন্ট","পশ্চিমবঙ্গ সংসদ"], correct:0}, {q:"২ + ২ কত হয়?", options:["৩","৪","৫","৬"], correct:1}, {q:"কোন নদী কলকাতার মধ্যে দিয়ে গেছে?", options:["গঙ্গা","যমুনা","হুগলি","নর্মদা"], correct:2}, {q:"ভারতের রাষ্ট্রপতি কে (২০২৫ অনুযায়ী)?", options:["নরেন্দ্র মোদী","দ্রৌপদী মুর্মু","প্রণব মুখার্জি","অমিত শাহ"], correct:1}, {q:"সবচেয়ে বড় গ্রহ কোনটি?", options:["পৃথিবী","মঙ্গল","বৃহস্পতি","শুক্র"], correct:2}, {q:"ভারতের জাতীয় পশু কি?", options:["সিংহ","বাঘ","হাতি","হরিণ"], correct:1}, {q:"'রামায়ণ' কে লিখেছেন?", options:["বাল্মীকি","তুলসীদাস","কালিদাস","বেদব্যাস"], correct:0}, {q:"কোন শহরকে 'গোলাপী শহর' বলা হয়?", options:["জয়পুর","দিল্লি","আগ্রা","বারাণসী"], correct:0}, {q:"দ্রুততম স্থল প্রাণী কোনটি?", options:["চিতা","বাঘ","ঘোড়া","হরিণ"], correct:0},
+            {q:"'আনন্দমঠ' গ্রন্থের রচয়িতা কে?", options:["রবীন্দ্রনাথ ঠাকুর","বঙ্কিমচন্দ্র চট্টোপাধ্যায়","শরৎচন্দ্র চট্টোপাধ্যায়","কাজী নজরুল ইসলাম"], correct:1}, {q:"পশ্চিমবঙ্গের সর্বোচ্চ শৃঙ্গ কোনটি?", options:["ফালুট","সন্দাকফু","টংলু","টাইগার হিল"], correct:1}, {q:"ভারতের প্রথম ভাইসরয় কে ছিলেন?", options:["লর্ড কার্জন","লর্ড ক্যানিং","লর্ড ডালহৌসি","লর্ড মাউন্টব্যাটেন"], correct:1}, {q:"স্কার্ভি কোন ভিটামিনের অভাবে হয়?", options:["ভিটামিন A","ভিটামিন B","ভিটামিন C","ভিটামিন D"], correct:2}, {q:"'গীতগোবিন্দ' কে রচনা করেন?", options:["চণ্ডীদাস","জ্ঞানদাস","জয়দেব","বিদ্যাপতি"], correct:2}, {q:"জালিয়ানওয়ালাবাগ হত্যাকাণ্ড কবে হয়েছিল?", options:["১৯১৯","১৯২০","১৯২১","১৯২২"], correct:0}, {q:"কোন জেলাকে 'বাংলার ধানের গোলা' বলা হয়?", options:["হুগলি","নদীয়া","পূর্ব বর্ধমান","মুর্শিদাবাদ"], correct:2}, {q:"ভারতের সংবিধান কবে গৃহীত হয়?", options:["২৬ জানু, ১৯৫০","১৫ আগস্ট, ১৯৪৭","২৬ নভে, ১৯৪৯","৯ ডিসে, ১৯৪৬"], correct:2}, {q:"সৌরজগতের উষ্ণতম গ্রহ কোনটি?", options:["বুধ","শুক্র","মঙ্গল","বৃহস্পতি"], correct:1}, {q:"'স্বরাজ আমার জন্মগত অধিকার' উক্তিটি কার?", options:["মহাত্মা গান্ধী","জওহরলাল নেহেরু","বাল গঙ্গাধর তিলক","সুভাষচন্দ্র বসু"], correct:2},
+            {q:"গেটওয়ে অফ ইন্ডিয়া কোথায়?", options:["কলকাতা","মুম্বাই","দিল্লি","চেন্নাই"], correct:1}, {q:"ভিটামিন D-এর অভাবে হয়?", options:["রাতকানা","রিকেট","স্কার্ভি","বেরিবেরি"], correct:1}, {q:"গৌতম বুদ্ধ কোথায় নির্বাণ লাভ করেন?", options:["লুম্বিনী","বোধগয়া","সারনাথ","কুশিনগর"], correct:1}, {q:"পশ্চিমবঙ্গের রাজ্য পশু?", options:["রয়েল বেঙ্গল টাইগার","হাতি","মেছো বিড়াল","গণ্ডার"], correct:2}, {q:"লোকসভার প্রথম স্পিকার?", options:["সর্দার প্যাটেল","জি. ভি. মাভলঙ্কার","ডঃ রাজেন্দ্র প্রসাদ","এস. রাধাকৃষ্ণন"], correct:1}, {q:"মানুষের শরীরে হাড়?", options:["২০৬","২০৮","৩০০","৩০৬"], correct:0}, {q:"সিপাহী বিদ্রোহের প্রথম শহীদ?", options:["রানি লক্ষ্মীবাঈ","মঙ্গল পাণ্ডে","টিপু সুলতান","নানা সাহেব"], correct:1}, {q:"ভারতের দীর্ঘতম নদী?", options:["গঙ্গা","যমুনা","ব্রহ্মপুত্র","গোদাবরী"], correct:0}, {q:"‘ভারত ছাড়ো’ আন্দোলন শুরু হয়?", options:["১৯৪০","১৯৪২","১৯৪৫","১৯৪৭"], correct:1}, {q:"‘লাফিং গ্যাস’ হল?", options:["নাইট্রাস অক্সাইড","নাইট্রোজেন ডাইঅক্সাইড","কার্বন মনোক্সাইড","সালফার ডাইঅক্সাইড"], correct:0},
+            {q:"‘দীন-ই-ইলাহি’ কে প্রবর্তন করেন?", options:["বাবর","আকবর","শাহজাহান","ঔরঙ্গজেব"], correct:1}, {q:"পশ্চিমবঙ্গের প্রথম মুখ্যমন্ত্রী?", options:["ডঃ বি. সি. রায়","পি. সি. ঘোষ","অজয় মুখোপাধ্যায়","এস. এস. রায়"], correct:1}, {q:"‘এশিয়ার আলো’ কাকে বলে?", options:["মহাবীর","গৌতম বুদ্ধ","অশোক","আলেকজান্ডার"], correct:1}, {q:"ভারতের প্রথম মহিলা রাষ্ট্রপতি?", options:["ইন্দিরা গান্ধী","সরোজিনী নাইডু","প্রতিভা পাটিল","দ্রৌপদী মুর্মু"], correct:2}, {q:"‘ভারতের নেপোলিয়ন’ কে?", options:["প্রথম চন্দ্রগুপ্ত","সমুদ্রগুপ্ত","দ্বিতীয় চন্দ্রগুপ্ত","কুমারগুপ্ত"], correct:1}, {q:"‘ইন্ডিয়ান রিপাবলিকান আর্মি’র প্রতিষ্ঠাতা?", options:["রাসবিহারী বসু","চিত্তরঞ্জন দাশ","সুভাষচন্দ্র বসু","সূর্য সেন"], correct:3}, {q:"‘বাংলার দুঃখ’ নদী?", options:["দামোদর","মহানন্দা","তিস্তা","ভাগীরথী"], correct:0}, {q:"ভারতীয় সংবিধানে মৌলিক অধিকার?", options:["৫টি","৬টি","৭টি","৮টি"], correct:1}, {q:"বায়ুচাপ মাপার যন্ত্র?", options:["ল্যাক্টোমিটার","ব্যারোমিটার","অ্যামিটার","হাইড্রোমিটার"], correct:1}, {q:"‘হরিজন’ পত্রিকার সম্পাদক?", options:["বি. আর. আম্বেদকর","জ্যোতিবা ফুলে","মহাত্মা গান্ধী","জ. নেহেরু"], correct:2},
+            {q:"‘ভারতের মশলার বাগান’ রাজ্য?", options:["কর্ণাটক","কেরালা","তামিলনাড়ু","অন্ধ্রপ্রদেশ"], correct:1}, {q:"পলাশীর যুদ্ধ কবে হয়েছিল?", options:["১৭৫৭","১৭৬১","১৭৬৪","১৮৫৭"], correct:0}, {q:"‘পঞ্চায়েতি রাজ’ প্রথম শুরু হয়?", options:["অন্ধ্রপ্রদেশ","বিহার","রাজস্থান","গুজরাট"], correct:2}, {q:"সোনাকে শক্ত করতে কি মেশানো হয়?", options:["লোহা","তামা","দস্তা","অ্যালুমিনিয়াম"], correct:1}, {q:"‘রামচরিতমানস’ কে রচনা করেন?", options:["বাল্মীকি","তুলসীদাস","কালিদাস","কবীর"], correct:1}, {q:"পশ্চিমবঙ্গের বৃহত্তম জেলা?", options:["উত্তর ২৪ পরগনা","দক্ষিণ ২৪ পরগনা","পশ্চিম মেদিনীপুর","পূর্ব বর্ধমান"], correct:1}, {q:"‘আর্য সমাজ’ এর প্রতিষ্ঠাতা?", options:["রাজা রামমোহন রায়","স্বামী দয়ানন্দ সরস্বতী","স্বামী বিবেকানন্দ","ঈশ্বরচন্দ্র বিদ্যাসাগর"], correct:1}, {q:"‘আজাদ হিন্দ ফৌজ’ কোথায় গঠিত হয়?", options:["টোকিও","বার্লিন","সিঙ্গাপুর","রেঙ্গুন"], correct:2}, {q:"সংবিধানের ‘হৃদয় ও আত্মা’ (আম্বেদকরের মতে)?", options:["ধারা ২১","ধারা ২৪","ধারা ৩২","ধারা ৩৫৬"], correct:2}, {q:"রক্ত জমাট বাঁধতে সহায়ক ভিটামিন?", options:["ভিটামিন A","ভিটামিন C","ভিটামিন E","ভিটামিন K"], correct:3},
+            {q:"'পোভার্টি অ্যান্ড আন-ব্রিটিশ রুল' বইটির লেখক?", options:["আর. সি. দত্ত","দাদabhai নওরোজি","জ. নেহেরু","মহাত্মা গান্ধী"], correct:1}, {q:"সুন্দরবনকে ‘ওয়ার্ল্ড হেরিটেজ সাইট’ কে ঘোষণা করে?", options:["ইউনিসেফ","ইউনেস্কো","হু","এফএও"], correct:1}, {q:"‘অশোক চক্রে’ কয়টি দণ্ড থাকে?", options:["২০","২২","২৪","২৬"], correct:2}, {q:"'ডিসকভারি অফ ইন্ডিয়া'র লেখক?", options:["মহাত্মা গান্ধী","জওহরলাল নেহেরু","সর্দার প্যাটেল","এ.পি.জে. আবদুল কালাম"], correct:1}, {q:"সাঁওতাল বিদ্রোহের একজন নেতা?", options:["তিলকা মাঝি","বিরসা মুন্ডা","সিধু","কানু"], correct:2}, {q:"ভারতীয় টাকার প্রতীক (₹) কে ডিজাইন করেন?", options:["ডি. উদয় কুমার","রাকেশ শর্মা","অমর্ত্য সেন","রঘুরাম রাজন"], correct:0}, {q:"‘আত্মীয় সভা’র প্রতিষ্ঠাতা?", options:["কে. সি. সেন","রাজা রামমোহন রায়","ডি. ঠাকুর","এস. শাস্ত্রী"], correct:1}, {q:"কোন মুঘল সম্রাট ‘জিন্দা পীর’ ছিলেন?", options:["আকবর","জাহাঙ্গীর","শাহজাহান","ঔরঙ্গজেব"], correct:3}, {q:"ভারতের বৃহত্তম কফি উৎপাদক রাজ্য?", options:["তামিলনাড়ু","কেরালা","অন্ধ্রপ্রদেশ","কর্ণাটক"], correct:3}, {q:"‘স্বদেশ বান্ধব সমিতি’র প্রতিষ্ঠাতা?", options:["পি. বি. দাস","অশ্বিনীকুমার দত্ত","বি. কে. ঘোষ","সূর্য সেন"], correct:1},
+
+            // New 50 Questions
+            {q:"সিন্ধু সভ্যতার বন্দর শহর কোনটি ছিল?", options:["হরপ্পা","লোথাল","মহেঞ্জোদারো","কালিবঙ্গান"], correct:1},
+            {q:"তৃতীয় বৌদ্ধ সংগীতির পৃষ্ঠপোষক কে ছিলেন?", options:["কনিষ্ক","অশোক","চন্দ্রগুপ্ত মৌর্য","হর্ষবর্ধন"], correct:1},
+            {q:"মৌর্য সাম্রাজ্যের প্রতিষ্ঠাতা কে?", options:["অশোক","বিন্দুসার","চন্দ্রগুপ্ত মৌর্য","অজাতশত্রু"], correct:2},
+            {q:"দিল্লির কোন সুলতান 'বাজার নিয়ন্ত্রণ নীতি' চালু করেন?", options:["ইলতুৎমিস","বলবন","ফিরোজ শাহ তুঘলক","আলাউদ্দিন খিলজি"], correct:3},
+            {q:" বক্সারের যুদ্ধ কোন সালে হয়েছিল?", options:["১৭৫৭","১৭৬১","১৭৬৪","১৭৭২"], correct:2},
+            {q:"বাংলায় চিরস্থায়ী বন্দোবস্ত কে চালু করেন?", options:["লর্ড কার্জন","লর্ড ওয়েলেসলি","লর্ড কর্নওয়ালিস","ওয়ারেন হেস্টিংস"], correct:2},
+            {q:"ভারতীয় জাতীয় কংগ্রেসের প্রথম সভাপতি কে ছিলেন?", options:["এ. ও. হিউম","উমেশচন্দ্র ব্যানার্জী","দাদabhai নওরোজি","জি. কে. গোখলে"], correct:1},
+            {q:"ডান্ডি মার্চ কোথা থেকে শুরু হয়েছিল?", options:["ডান্ডি","পোরবন্দর","সবরমতী আশ্রম","ওয়ার্ধা"], correct:2},
+            {q:"সাইমন কমিশন কোন সালে ভারতে আসে?", options:["১৯২৭","১৯২৮","১৯২৯","১৯৩০"], correct:1},
+            {q:"'পূর্ণ স্বরাজ' প্রস্তাব কংগ্রেসের কোন অধিবেশনে পাস হয়?", options:["করাচি","লাহোর","কলকাতা","লখনউ"], correct:1},
+            {q:"ভারতের সর্বোচ্চ বাঁধ কোনটি?", options:["ভাকরা বাঁধ","সর্দার সরোবর বাঁধ","তেহরি বাঁধ","হীরাকুদ বাঁধ"], correct:2},
+            {q:"ভারতের প্রাচীনতম পর্বতমালা কোনটি?", options:["हिमालय","বিন্ধ্য","আরাবল্লী","সাতপুরা"], correct:2},
+            {q:"কর্কটক্রান্তি রেখা ভারতের কয়টি রাজ্যের উপর দিয়ে গেছে?", options:["৬","৭","৮","৯"], correct:2},
+            {q:"কোন নদী 'দক্ষিণ গঙ্গা' নামে পরিচিত?", options:["কৃষ্ণা","কাবেরী","মহানন্দী","গোদাবরী"], correct:3},
+            {q:"ভারতের বৃহত্তম চা উৎপাদক রাজ্য কোনটি?", options:["পশ্চিমবঙ্গ","আসাম","কেরালা","কর্ণাটক"], correct:1},
+            {q:"চিল্কা হ্রদ, ভারতের বৃহত্তম লবণাক্ত জলের হ্রদ, কোথায় অবস্থিত?", options:["অন্ধ্রপ্রদেশ","ওড়িশা","তামিলনাড়ু","পশ্চিমবঙ্গ"], correct:1},
+            {q:"ফারাক্কা বাঁধ কোন নদীর উপর নির্মিত?", options:["ব্রহ্মপুত্র","দামোদর","গঙ্গা","তিস্তা"], correct:2},
+            {q:"ভারতীয় রাষ্ট্রের প্রধান কাকে মনে করা হয়?", options:["প্রধানমন্ত্রী","রাষ্ট্রপতি","প্রধান বিচারপতি","উপরাষ্ট্রপতি"], correct:1},
+            {q:"লোকসভার সদস্য হওয়ার জন্য ন্যূনতম বয়স কত?", options:["২১ বছর","২৫ বছর","৩০ বছর","৩৫ বছর"], correct:1},
+            {q:"ভারতের রাষ্ট্রপতিকে কে শপথবাক্য পাঠ করান?", options:["প্রধানমন্ত্রী","উপরাষ্ট্রপতি","লোকসভার স্পিকার","ভারতের প্রধান বিচারপতি"], correct:3},
+            {q:"সংবিধানের কোন সংশোধনী 'মিনি-সংবিধান' নামে পরিচিত?", options:["৪২তম","৪৪তম","৭৩তম","৭৪তম"], correct:0},
+            {q:"সম্পত্তির অধিকারকে মৌলিক অধিকার থেকে সরিয়ে একটি ... করা হয়েছে?", options:["সামাজিক অধিকার","রাজনৈতিক অধিকার","আইনি অধিকার","মানবাধিকার"], correct:2},
+            {q:"ভারতে কোনো রাজ্যের রাজ্যপালকে কে নিয়োগ করেন?", options:["প্রধানমন্ত্রী","মুখ্যমন্ত্রী","রাষ্ট্রপতি","রাজ্য বিধানসভা"], correct:2},
+            {q:"ভারতীয় সংবিধানে কয়টি তফসিল আছে?", options:["৮","১০","১২","১৪"], correct:2},
+            {q:"একটি অর্থ বিল শুধুমাত্র ... পেশ করা যায়?", options:["রাজ্যসভা","লোকসভা","উভয় কক্ষে","কোনোটিই নয়"], correct:1},
+            {q:"নীতি আয়োগের পদাধিকারবলে চেয়ারম্যান কে?", options:["রাষ্ট্রপতি","অর্থমন্ত্রী","স্বরাষ্ট্রমন্ত্রী","প্রধানমন্ত্রী"], correct:3},
+            {q:"স্বাধীন ভারতে প্রথম সাধারণ নির্বাচন অনুষ্ঠিত হয়?", options:["১৯৪৭-৪৮","১৯৫০-৫১","১৯৫১-৫২","১৯৫৬-৫৭"], correct:2},
+            {q:"কোন অঙ্গাণুকে 'কোষের শক্তিঘর' বলা হয়?", options:["নিউক্লিয়াস","রাইবোসোম","মাইটোকন্ড্রিয়া","লাইসোসোম"], correct:2},
+            {q:"বিশুদ্ধ জলের pH মান কত?", options:["৬","৭","৮","৯"], correct:1},
+            {q:"ভিটামিন C-এর রাসায়নিক নাম কি?", options:["রেটিনল","থায়ামিন","অ্যাসকরবিক অ্যাসিড","ক্যালসিফেরল"], correct:2},
+            {q:"তড়িৎ প্রবাহ মাপার জন্য কোন যন্ত্র ব্যবহার করা হয়?", options:["ভোল্টমিটার","অ্যামিটার","গ্যালভানোমিটার","পোটেনশিওমিটার"], correct:1},
+            {q:"বৈদ্যুতিক বাল্বে সাধারণত কোন গ্যাস ভরা থাকে?", options:["অক্সিজেন","হাইড্রোজেন","কার্বন ডাইঅক্সাইড","আর্গন"], correct:3},
+            {q:"বলের SI একক কি?", options:["জুল","ওয়াট","নিউটন","পাস্কাল"], correct:2},
+            {q:"কোন উপাদানটি সমস্ত অ্যাসিডে উপস্থিত থাকে?", options:["অক্সিজেন","কার্বন","সালফার","হাইড্রোজেন"], correct:3},
+            {q:"আয়োডিনের অভাবে কোন রোগ হয়?", options:["স্কার্ভি","গলগণ্ড","রিকেট","বেরিবেরি"], correct:1},
+            {q:"মানুষের রক্তের লাল রঙের কারণ?", options:["প্লাজমা","প্লেটলেট","হিমোগ্লোবিন","WBC"], correct:2},
+            {q:"সবচেয়ে হালকা গ্যাস কোনটি?", options:["হিলিয়াম","নাইট্রোজেন","হাইড্রোজেন","অক্সিজেন"], correct:2},
+            {q:"প্রথম কোন ভারতীয় নোবেল পুরস্কার পান?", options:["সি. ভি. রমন","অমর্ত্য সেন","রবীন্দ্রনাথ ঠাকুর","মাদার টেরেসা"], correct:2},
+            {q:"কে 'ভারতের লৌহ মানব' নামে পরিচিত?", options:["জওহরলাল নেহেরু","সর্দার বল্লভভাই প্যাটেল","মহাত্মা গান্ধী","সুভাষচন্দ্র বসু"], correct:1},
+            {q:"ISRO-এর সদর দপ্তর কোথায় অবস্থিত?", options:["মুম্বাই","নয়া দিল্লি","হায়দ্রাবাদ","বেঙ্গালুরু"], correct:3},
+            {q:"GST-এর পুরো নাম কি?", options:["Goods and Sales Tax","General Sales Tax","Goods and Services Tax","General Services Tax"], correct:2},
+            {q:"ভারতে জাতীয় ভোটার দিবস কবে পালিত হয়?", options:["২৫ জানুয়ারি","৮ মার্চ","৫ জুন","২৪ অক্টোবর"], correct:0},
+            {q:"ভারতের জাতীয় সঙ্গীত 'জন গণ মন' কে লিখেছেন?", options:["বঙ্কিমচন্দ্র চট্টোপাধ্যায়","সরোজিনী নাইডু","রবীন্দ্রনাথ ঠাকুর","স্বামী বিবেকানন্দ"], correct:2},
+            {q:"ভারতের প্রথম মহিলা আইপিএস অফিসার কে ছিলেন?", options:["আন্না চান্ডি","লীলা শেঠ","কিরণ বেদী","কামিনী রায়"], correct:2},
+            {q:"পাখিদের অধ্যয়নকে কি বলা হয়?", options:["অঙ্কোলজি","পক্ষীবিজ্ঞান","কীটতত্ত্ব","সরীসৃপবিদ্যা"], correct:1},
+            {q:"গিদ্দা কোন রাজ্যের একটি জনপ্রিয় লোকনৃত্য?", options:["রাজস্থান","গুজরাট","পাঞ্জাব","হরিয়ানা"], correct:2},
+            {q:"ব্রাহ্ম সমাজ কে প্রতিষ্ঠা করেন?", options:["স্বামী বিবেকানন্দ","দয়ানন্দ সরস্বতী","রাজা রাম মোহন রায়","ঈশ্বরচন্দ্র বিদ্যাসাগর"], correct:2},
+            {q:"প্রথম মহিলা যিনি মাউন্ট এভারেস্টে আরোহণ করেন?", options:["বাচেন্দ্রী পাল","সন্তোষ যাদব","জুঙ্কো তাবেই","অরুণিমা সিনহা"], correct:2},
+            {q:"মানবদেহের সবচেয়ে বড় হাড় কোনটি?", options:["স্টেপিস","হিউমারাস","ফিমার","টিবিয়া"], correct:2},
+            {q:"অস্ট্রেলিয়ার রাজধানী কি?", options:["সিডনি","মেলবোর্ন","ক্যানবেরা","পার্থ"], correct:2}
+        ],
+        ne: [
+            // Previous 60 questions...
+            {q:"भारतको राजधानी के हो?", options:["मुम्बई","कोलकाता","नयाँ दिल्ली","चेन्नई"], correct:2}, {q:"WBP को पूरा रूप के हो?", options:["पश्चिम बंगाल पुलिस","विश्व बैंक परियोजना","वायरलेस बेस पोइन्ट","पश्चिम बंगाल संसद"], correct:0}, {q:"२ + २ कति हुन्छ?", options:["३","४","५","६"], correct:1}, {q:"कुन नदी कोलकाता हुँदै बग्छ?", options:["गंगा","यमुना","हुगली","नर्मदा"], correct:2}, {q:"भारतका राष्ट्रपति को हुन् (२०२५ सम्म)?", options:["नरेन्द्र मोदी","द्रौपदी मुर्मु","प्रणब मुखर्जी","अमित शाह"], correct:1}, {q:"सबैभन्दा ठूलो ग्रह कुन हो?", options:["पृथ्वी","मंगल","बृहस्पति","शुक्र"], correct:2}, {q:"भारतको राष्ट्रिय जनावर कुन हो?", options:["सिंह","बाघ","हात्ती","मृग"], correct:1}, {q:"'रामायण' कसले लेखेका हुन्?", options:["वाल्मीकि","तुलसीदास","कालिदास","वेद व्यास"], correct:0}, {q:"कुन शहरलाई 'गुलाबी शहर' भनिन्छ?", options:["जयपुर","दिल्ली","आगरा","वाराणसी"], correct:0}, {q:"सबैभन्दा छिटो दौडने जमिनी जनावर?", options:["चितुवा","बाघ","घोडा","मृग"], correct:0},
+            {q:"'आनन्दमठ' का लेखक को हुन्?", options:["रवीन्द्रनाथ टैगोर","बंकिम चन्द्र चट्टोपाध्याय","शरत चन्द्र चट्टोपाध्याय","काजी नजरुल इस्लाम"], correct:1}, {q:"पश्चिम बंगालको सबैभन्दा अग्लो शिखर?", options:["फालुट","संदकफु","टोंगलु","टाइगर हिल"], correct:1}, {q:"भारतका प्रथम भाइसरोय को थिए?", options:["लर्ड कर्जन","लर्ड क्यानिङ","लर्ड डलहौजी","लर्ड माउन्टबेटन"], correct:1}, {q:"स्कर्भी कुन भिटामिनको कमीले हुन्छ?", options:["भिटामिन A","भिटामिन B","भिटामिन C","भिटामिन D"], correct:2}, {q:"'गीत गोविन्द' कसले रचना गरे?", options:["चण्डीदास","ज्ञानदास","जयदेव","विद्यापति"], correct:2}, {q:"जलियाँवाला बाग हत्याकाण्ड कहिले भयो?", options:["१९१९","१९२०","१९२१","१९२२"], correct:0}, {q:"कुन जिल्लालाई 'बंगालको धानको कटोरा' भनिन्छ?", options:["हुगली","नदिया","पूर्व बर्धमान","मुर्शिदाबाद"], correct:2}, {q:"भारतको संविधान कहिले अपनाइयो?", options:["२६ जन, १९५०","१५ अग, १९४७","२६ नोभे, १९४९","९ डिसे, १९४६"], correct:2}, {q:"सौर्यमण्डलको सबैभन्दा तातो ग्रह?", options:["बुध","शुक्र","मंगल","बृहस्पति"], correct:1}, {q:"'स्वराज मेरो जन्मसिद्ध अधिकार हो' कसले भने?", options:["महात्मा गान्धी","जवाहरलाल नेहरू","बाल गंगाधर तिलक","सुभाष चन्द्र बोस"], correct:2},
+            {q:"गेटवे अफ इन्डिया कहाँ छ?", options:["कोलकाता","मुम्बई","दिल्ली","चेन्नई"], correct:1}, {q:"भिटामिन D को कमीले हुन्छ?", options:["रतन्धो","रिकेट्स","स्कर्भी","बेरी-बेरी"], correct:1}, {q:"गौतम बुद्धले निर्वाण कहाँ प्राप्त गरे?", options:["लुम्बिनी","बोधगया","सारनाथ","कुशीनगर"], correct:1}, {q:"पश्चिम बंगालको राज्य जनावर?", options:["रोयल बंगाल टाइगर","हात्ती","फिशिङ क्याट","गैंडा"], correct:2}, {q:"लोकसभाका प्रथम अध्यक्ष?", options:["सरदार पटेल","जी. वी. मावलंकर","डा. राजेन्द्र प्रसाद","एस. राधाकृष्णन"], correct:1}, {q:"मानव शरीरमा हड्डीहरू?", options:["२०६","२०८","३००","३०६"], correct:0}, {q:"सिपाही विद्रोहका प्रथम शहीद?", options:["रानी लक्ष्मीबाई","मंगल पाण्डे","टिपु सुल्तान","नाना साहेब"], correct:1}, {q:"भारतको सबैभन्दा लामो नदी?", options:["गंगा","यमुना","ब्रह्मपुत्र","गोदावरी"], correct:0}, {q:"'भारत छोडो' आन्दोलन सुरु भयो?", options:["१९४०","१९४२","१९४५","१९४७"], correct:1}, {q:"'लाफिङ ग्यास' हो?", options:["नाइट्रस अक्साइड","नाइट्रोजन डाइअक्साइड","कार्बन मोनोअक्साइड","सल्फर डाइअक्साइड"], correct:0},
+            {q:"'दीन-ए-इलाही' कसले शुरू गरे?", options:["बाबर","अकबर","शाहजहाँ","औरंगजेब"], correct:1}, {q:"पश्चिम बंगालका प्रथम मुख्यमन्त्री?", options:["डा. बी. सी. राय","पी. सी. घोष","अजय मुखर्जी","एस. एस. राय"], correct:1}, {q:"'एसियाको ज्योति' कसलाई भनिन्छ?", options:["महावीर","गौतम बुद्ध","अशोक","सिकंदर"], correct:1}, {q:"भारतकी प्रथम महिला राष्ट्रपति?", options:["इन्दिरा गान्धी","सरोजिनी नायडू","प्रतिभा पाटिल","द्रौपदी मुर्मु"], correct:2}, {q:"'भारतका नेपोलियन' को हुन्?", options:["चन्द्रगुप्त १","समुद्रगुप्त","चन्द्रगुप्त २","कुमारगुप्त"], correct:1}, {q:"'इन्डियन रिपब्लिकन आर्मी' का संस्थापक?", options:["रास बिहारी बोस","चित्तरंजन दास","सुभाष चन्द्र बोस","सूर्य सेन"], correct:3}, {q:"'बंगालको शोक' नदी?", options:["दामोदर","महानंदा","टिस्टा","भागीरथी"], correct:0}, {q:"भारतीय संविधानमा मौलिक अधिकार?", options:["५","६","७","८"], correct:1}, {q:"वायुको चाप नाप्ने यन्त्र?", options:["ल्याक्टोमिटर","ब्यारोमिटर","एमिटर","हाइड्रोमिटर"], correct:1}, {q:"'हरिजन' पत्रिकाका सम्पादक?", options:["बी. आर. अम्बेडकर","ज्योतिबा फुले","महात्मा गान्धी","ज. नेहरू"], correct:2},
+            {q:"'भारतको मसलाको बगैंचा' राज्य?", options:["कर्नाटक","केरला","तमिलनाडु","आन्ध्र प्रदेश"], correct:1}, {q:"प्लासीको युद्ध कहिले भयो?", options:["१७५७","१७६१","१७६४","१८५७"], correct:0}, {q:"'पञ्चायती राज' पहिलो पटक शुरू भयो?", options:["आन्ध्र प्रदेश","बिहार","राजस्थान","गुजरात"], correct:2}, {q:"सुनलाई कडा बनाउन मिसाइने धातु?", options:["फलाम","तामा","जस्ता","एल्युमिनियम"], correct:1}, {q:"'रामचरितमानस' कसले रचना गरे?", options:["वाल्मीकि","तुलसीदास","कालिदास","कबीर"], correct:1}, {q:"पश्चिम बंगालको सबैभन्दा ठूलो जिल्ला?", options:["उत्तर २४ परगना","दक्षिण २४ परगना","पश्चिम मेदिनीपुर","पूर्व बर्धमान"], correct:1}, {q:"'आर्य समाज' का संस्थापक?", options:["राजा राम मोहन राय","स्वामी दयानन्द सरस्वती","स्वामी विवेकानन्द","ई. सी. विद्यासागर"], correct:1}, {q:"'आजाद हिन्द फौज' कहाँ गठन भयो?", options:["टोकियो","बर्लिन","सिंगापुर","रंगुन"], correct:2}, {q:"संविधानको 'हृदय र आत्मा' (अम्बेडकरद्वारा)?", options:["धारा २१","धारा २४","धारा ३२","धारा ३५६"], correct:2}, {q:"रगत जम्न मद्दत गर्ने भिटामिन?", options:["भिटामिन A","भिटामिन C","भिटामिन E","भिटामिन K"], correct:3},
+            {q:"'पोभर्टी एन्ड अन-ब्रिटिश रुल' का लेखक?", options:["आर. सी. दत्त","दादाभाई नौरोजी","ज. नेहरू","महात्मा गान्धी"], correct:1}, {q:"सुन्दरवनलाई 'विश्व सम्पदा स्थल' कसले घोषणा गर्यो?", options:["युनिसेफ","युनेस्को","डब्लुएचओ","एफएओ"], correct:1}, {q:"'अशोक चक्र' मा कतिवटा डण्डी हुन्छन्?", options:["२०","२२","२४","२६"], correct:2}, {q:"'डिस्कभरी अफ इन्डिया' का लेखक?", options:["महात्मा गान्धी","जवाहरलाल नेहरू","सरदार पटेल","ए.पी.जे. अब्दुल कलाम"], correct:1}, {q:"सन्थाल विद्रोहका एक नेता?", options:["तिल्का माझी","बिरसा मुन्डा","सिधु","कान्हु"], correct:2}, {q:"भारतीय रुपैयाँ (₹) को प्रतीक कसले डिजाइन गरे?", options:["डी. उदय कुमार","राकेश शर्मा","अमर्त्य सेन","रघुराम राजन"], correct:0}, {q:"'आत्मीय सभा' का संस्थापक?", options:["के. सी. सेन","राजा राम मोहन राय","डी. टैगोर","एस. शास्त्री"], correct:1}, {q:"कुन मुगल सम्राट 'जिन्दा पीर' थिए?", options:["अकबर","जहाँगीर","शाहजहाँ","औरंगजेब"], correct:3}, {q:"भारतमा सबैभन्दा ठूलो कफी उत्पादक राज्य?", options:["तमिलनाडु","केरला","आन्ध्र प्रदेश","कर्नाटक"], correct:3}, {q:"'स्वदेश बान्धब समिति' का संस्थापक?", options:["पी. बी. दास","अश्विनी कुमार दत्त","बी. के. घोष","सूर्य सेन"], correct:1},
+
+            // New 50 Questions
+            {q:"सिन्धु घाटी सभ्यताको बन्दरगाह शहर कुन थियो?", options:["हडप्पा","लोथल","मोहनजोदारो","कालिबंगन"], correct:1},
+            {q:"तेस्रो बौद्ध परिषद्का संरक्षक को थिए?", options:["कनिष्क","अशोक","चन्द्रगुप्त मौर्य","हर्षवर्धन"], correct:1},
+            {q:"मौर्य साम्राज्यको स्थापना कसले गरे?", options:["अशोक","बिन्दुसार","चन्द्रगुप्त मौर्य","अजातशत्रु"], correct:2},
+            {q:"दिल्लीका कुन सुल्तानले 'बजार नियन्त्रण नीति' शुरू गरे?", options:["इल्तुतमिश","बलबन","फिरोज शाह तुगलक","अलाउद्दीन खिलजी"], correct:3},
+            {q:"बक्सरको युद्ध कुन वर्षमा लडियो?", options:["१७५७","१७६१","१७६४","१७७२"], correct:2},
+            {q:"बंगालमा स्थायी बन्दोबस्त कसले लागू गरे?", options:["लर्ड कर्जन","लर्ड वेलेस्ली","लर्ड कोर्नवालिस","वारेन हेस्टिङ्स"], correct:2},
+            {q:"भारतीय राष्ट्रिय कांग्रेसका प्रथम अध्यक्ष को थिए?", options:["ए. ओ. ह्यूम","डब्ल्यू. सी. बनर्जी","दादाभाई नौरोजी","जी. के. गोखले"], correct:1},
+            {q:"दान्डी मार्च कहाँबाट शुरू भयो?", options:["दान्डी","पोरबन्दर","साबरमती आश्रम","वर्धा"], correct:2},
+            {q:"साइमन कमिसन कुन वर्ष भारत आयो?", options:["१९२७","१९२८","१९२९","१९३०"], correct:1},
+            {q:"'पूर्ण स्वराज' प्रस्ताव कांग्रेसको कुन अधिवेशनमा पारित भयो?", options:["कराची","लाहोर","कलकत्ता","लखनऊ"], correct:1},
+            {q:"भारतको सबैभन्दा अग्लो बाँध कुन हो?", options:["भाकडा बाँध","सरदार सरोवर बाँध","टिहरी बाँध","हीराकुद बाँध"], correct:2},
+            {q:"भारतको सबैभन्दा पुरानो पर्वत श्रृंखला कुन हो?", options:["हिमालय","विन्ध्य","अरावली","सतपुडा"], correct:2},
+            {q:"कर्कट रेखा कतिवटा भारतीय राज्यहरूबाट भएर जान्छ?", options:["६","७","८","९"], correct:2},
+            {q:"कुन नदीलाई 'दक्षिण गंगा' भनिन्छ?", options:["कृष्णा","कावेरी","महानदी","गोदावरी"], correct:3},
+            {q:"भारतमा सबैभन्दा बढी चिया उत्पादन गर्ने राज्य?", options:["पश्चिम बंगाल","असम","केरला","कर्नाटक"], correct:1},
+            {q:"चिल्का ताल, भारतको सबैभन्दा ठूलो नुनिलो पानीको ताल, कहाँ अवस्थित छ?", options:["आन्ध्र प्रदेश","ओडिशा","तमिलनाडु","पश्चिम बंगाल"], correct:1},
+            {q:"फरक्का ब्यारेज कुन नदीमा निर्माण गरिएको छ?", options:["ब्रह्मपुत्र","दामोदर","गंगा","टिस्टा"], correct:2},
+            {q:"भारतीय राज्यको प्रमुख कसलाई मानिन्छ?", options:["प्रधानमन्त्री","राष्ट्रपति","मुख्य न्यायाधीश","उपराष्ट्रपति"], correct:1},
+            {q:"लोकसभाको सदस्य हुन न्यूनतम उमेर कति हो?", options:["२१ वर्ष","२५ वर्ष","३० वर्ष","३५ वर्ष"], correct:1},
+            {q:"भारतका राष्ट्रपतिलाई पदको शपथ कसले दिलाउँछ?", options:["प्रधानमन्त्री","उपराष्ट्रपति","लोकसभा अध्यक्ष","भारतका मुख्य न्यायाधीश"], correct:3},
+            {q:"संविधानको कुन संशोधनलाई 'लघु-संविधान' भनिन्छ?", options:["४२औं","४४औं","७३औं","७४औं"], correct:0},
+            {q:"सम्पत्तिको अधिकारलाई मौलिक अधिकारबाट हटाएर ... बनाइयो?", options:["सामाजिक अधिकार","राजनीतिक अधिकार","कानूनी अधिकार","मानव अधिकार"], correct:2},
+            {q:"भारतमा कुनै राज्यको gouverneur कसले नियुक्त गर्छ?", options:["प्रधानमन्त्री","मुख्यमन्त्री","राष्ट्रपति","राज्य विधानमंडल"], correct:2},
+            {q:"भारतीय संविधानमा कतिवटा अनुसूचीहरू छन्?", options:["८","१०","१२","१४"], correct:2},
+            {q:"धन विधेयक केवल ... मा प्रस्तुत गर्न सकिन्छ?", options:["राज्यसभा","लोकसभा","दुवै सदन","कुनै पनि होइन"], correct:1},
+            {q:"नीति आयोगको पदेन अध्यक्ष को हुन्छ?", options:["राष्ट्रपति","वित्त मन्त्री","गृह मन्त्री","प्रधानमन्त्री"], correct:3},
+            {q:"स्वतन्त्र भारतमा पहिलो आम चुनाव कहिले भयो?", options:["१९४७-४८","१९५०-५१","१९५१-५२","१९५६-५७"], correct:2},
+            {q:"कुन कोशिकांगलाई 'कोशिकाको पावरहाउस' भनिन्छ?", options:["नाभिक","राइबोसोम","माइटोकोन्ड्रिया","लाइसोसोम"], correct:2},
+            {q:"शुद्ध पानीको pH मान कति हो?", options:["६","७","८","९"], correct:1},
+            {q:"भिटामिन C को रासायनिक नाम के हो?", options:["रेटिनोल","थायमिन","एस्कॉर्बिक एसिड","क्याल्सिफेरोल"], correct:2},
+            {q:"विद्युतीय करेन्ट नाप्न कुन उपकरण प्रयोग गरिन्छ?", options:["भोल्टमिटर","एमिटर","ग्याल्भानोमिटर","पोटेन्सियोमिटर"], correct:1},
+            {q:"बिजुलीको बल्बमा सामान्यतया कुन ग्यास भरिन्छ?", options:["अक्सिजन","हाइड्रोजन","कार्बन डाइअक्साइड","आर्गन"], correct:3},
+            {q:"बलको SI इकाई के हो?", options:["जुल","वाट","न्युटन","पास्कल"], correct:2},
+            {q:"कुन तत्व सबै एसिडमा साझा छ?", options:["अक्सिजन","कार्बन","सल्फर","हाइड्रोजन"], correct:3},
+            {q:"आयोडिनको कमीले कुन रोग लाग्छ?", options:["स्कर्भी","गलगाँड","रिकेट्स","बेरी-बेरी"], correct:1},
+            {q:"मानव रगतको रातो रंग के कारणले हुन्छ?", options:["प्लाज्मा","प्लेटलेट्स","हेमोग्लोबिन","WBC"], correct:2},
+            {q:"सबैभन्दा हल्का ग्यास कुन हो?", options:["हेलियम","नाइट्रोजन","हाइड्रोजन","अक्सिजन"], correct:2},
+            {q:"नोबेल पुरस्कार जित्ने प्रथम भारतीय को थिए?", options:["सी. वी. रमन","अमर्त्य सेन","रवीन्द्रनाथ टैगोर","मदर टेरेसा"], correct:2},
+            {q:"'भारतका लौह पुरुष' भनेर कसलाई चिनिन्छ?", options:["जवाहरलाल नेहरू","सरदार वल्लभभाई पटेल","महात्मा गान्धी","सुभाष चन्द्र बोस"], correct:1},
+            {q:"ISRO को मुख्यालय कहाँ अवस्थित छ?", options:["मुम्बई","नयाँ दिल्ली","हैदराबाद","बेंगलुरु"], correct:3},
+            {q:"GST को पूर्ण रूप के हो?", options:["Goods and Sales Tax","General Sales Tax","Goods and Services Tax","General Services Tax"], correct:2},
+            {q:"भारतमा राष्ट्रिय मतदाता दिवस कहिले मनाइन्छ?", options:["२५ जनवरी","८ मार्च","५ जुन","२४ अक्टोबर"], correct:0},
+            {q:"भारतको राष्ट्रगान 'जन गण मन' कसले लेखे?", options:["बंकिम चन्द्र चटर्जी","सरोजिनी नायडू","रवीन्द्रनाथ टैगोर","स्वामी विवेकानन्द"], correct:2},
+            {q:"भारतकी प्रथम महिला आईपीएस अधिकारी को थिइन्?", options:["अन्ना चान्डी","लीला सेठ","किरण बेदी","कामिनी राय"], correct:2},
+            {q:"चराहरूको अध्ययनलाई के भनिन्छ?", options:["अन्कोलोजी","ओर्निथोलोजी","एन्टोमोलोजी","हर्पेटोलोजी"], correct:1},
+            {q:"गिद्दा कुन राज्यको लोकप्रिय लोक नृत्य हो?", options:["राजस्थान","गुजरात","पंजाब","हरियाणा"], correct:2},
+            {q:"ब्रह्म समाजको स्थापना कसले गरे?", options:["स्वामी विवेकानन्द","दयानन्द सरस्वती","राजा राम मोहन राय","ई. सी. विद्यासागर"], correct:2},
+            {q:"माउन्ट एभरेस्ट चढ्ने प्रथम महिला को थिइन्?", options:["बच्छेन्द्री पाल","सन्तोष यादव","जुन्को ताबेई","अरुणिमा सिन्हा"], correct:2},
+            {q:"मानव शरीरको सबैभन्दा ठूलो हड्डी कुन हो?", options:["स्टेप्स","ह्युमरस","फिमर","टिबिआ"], correct:2},
+            {q:"अष्ट्रेलियाको राजधानी के हो?", options:["सिड्नी","मेलबर्न","क्यानबेरा","पर्थ"], correct:2}
+        ]
+    };
+    const uiStrings = {
+        en: { welcomeTitle: "WBP Exam MCQ Challenge", welcomeSubtitle: "Enter your name to start the quiz!", enterNamePlaceholder: "Enter Your Name", startBtn: "🚀 Start Exam", timeLeft: "⏳ Time Left", nextBtn: "Next", resultTitle: "🎉 Exam Finished!", congratsText: "Congratulations", finalScoreText: "Your Final Score", playAgainBtn: "🔄 Play Again", leaderboardTitle: "🏆 Leaderboard 🏆", leaderboardEmpty: "Be the first on the board!", lifelines: {fifty: "50:50", skip: "Skip", hint: "Hint"} },
+        hi: { welcomeTitle: "WBP परीक्षा MCQ चैलेंज", welcomeSubtitle: "प्रश्नोत्तरी शुरू करने के लिए अपना नाम दर्ज करें!", enterNamePlaceholder: "अपना नाम दर्ज करें", startBtn: "🚀 परीक्षा शुरू करें", timeLeft: "⏳ समय शेष", nextBtn: "अगला", resultTitle: "🎉 परीक्षा समाप्त!", congratsText: "बधाई हो", finalScoreText: "आपका अंतिम स्कोर", playAgainBtn: "🔄 फिर से खेलें", leaderboardTitle: "🏆 लीडरबोर्ड 🏆", leaderboardEmpty: "बोर्ड पर पहले बनें!", lifelines: {fifty: "50:50", skip: "छोड़ें", hint: "संकेत"} },
+        bn: { welcomeTitle: "WBP পরীক্ষার MCQ চ্যালেঞ্জ", welcomeSubtitle: "কুইজ শুরু করতে আপনার নাম লিখুন!", enterNamePlaceholder: "আপনার নাম লিখুন", startBtn: "🚀 পরীক্ষা শুরু করুন", timeLeft: "⏳ বাকি সময়", nextBtn: "পরবর্তী", resultTitle: "🎉 পরীক্ষা শেষ!", congratsText: "অভিনন্দন", finalScoreText: "আপনার চূড়ান্ত স্কোর", playAgainBtn: "🔄 আবার খেলুন", leaderboardTitle: "🏆 লিডারবোর্ড 🏆", leaderboardEmpty: "লিডারবোর্ডে প্রথম হন!", lifelines: {fifty: "৫০:৫০", skip: "এড়িয়ে যান", hint: "ইঙ্গিত"} },
+        ne: { welcomeTitle: "WBP परीक्षा MCQ च्यालेन्ज", welcomeSubtitle: "क्विज सुरु गर्न आफ्नो नाम प्रविष्ट गर्नुहोस्!", enterNamePlaceholder: "आफ्नो नाम प्रविष्ट गर्नुहोस्", startBtn: "🚀 परीक्षा सुरु गर्नुहोस्", timeLeft: "⏳ बाँकी समय", nextBtn: "अर्को", resultTitle: "🎉 परीक्षा समाप्त!", congratsText: "बधाई छ", finalScoreText: "तपाईंको अन्तिम स्कोर", playAgainBtn: "🔄 फेरि खेल्नुहोस्", leaderboardTitle: "🏆 लिडरबोर्ड 🏆", leaderboardEmpty: "बोर्डमा पहिलो बन्नुहोस्!", lifelines: {fifty: "५०:५०", skip: "छोड्नुहोस्", hint: "संकेत"} }
+    };
+
+    let current = 0, score = 0, timer, timeLeft, currentPlayerName = "", lifelines, currentLanguage = 'en';
+    const INITIAL_LIFELINES = { fiftyFifty: 3, skip: 3, hint: 3 };
+    
+    let audioCtx;
+    document.body.addEventListener('click', () => { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }, { once: true });
+    
+    function playSound(type) {
+        if (!audioCtx) return;
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+
+        if (type === 'correct') { oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(600, audioCtx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1); } 
+        else if (type === 'wrong') { oscillator.type = 'square'; oscillator.frequency.setValueAtTime(400, audioCtx.currentTime); oscillator.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1); } 
+        else { oscillator.type = 'triangle'; oscillator.frequency.setValueAtTime(800, audioCtx.currentTime); }
+        
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+        oscillator.start(audioCtx.currentTime);
+        oscillator.stop(audioCtx.currentTime + 0.2);
+    }
+
+    const welcomeScreen = document.getElementById("welcome-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultsScreen = document.getElementById("results-screen");
+
+    window.onload = () => setLanguage('en');
+
+    function setLanguage(lang) {
+        currentLanguage = lang;
+        document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('selected'));
+        document.getElementById(`lang-${lang}`).classList.add('selected');
+        updateWelcomeUI();
+    }
+    
+    function updateWelcomeUI() {
+        const strings = uiStrings[currentLanguage];
+        document.getElementById('welcome-title').innerText = strings.welcomeTitle;
+        document.getElementById('welcome-subtitle').innerText = strings.welcomeSubtitle;
+        document.getElementById('player-name').placeholder = strings.enterNamePlaceholder;
+        document.getElementById('startBtn').innerHTML = strings.startBtn;
+        document.getElementById('lifeline-5050').childNodes[0].nodeValue = strings.lifelines.fifty;
+        document.getElementById('lifeline-skip').childNodes[0].nodeValue = strings.lifelines.skip;
+        document.getElementById('lifeline-hint').childNodes[0].nodeValue = strings.lifelines.hint;
+        displayLeaderboard("welcome-leaderboard");
+    }
+
+    function startExam(){
+        playSound('click');
+        const name = document.getElementById("player-name").value.trim();
+        if (name === "") { document.getElementById("name-error").textContent = "Please enter your name!"; return; }
+        currentPlayerName = name;
+        document.getElementById("name-error").textContent = "";
+        
+        current = 0; score = 0;
+        lifelines = { ...INITIAL_LIFELINES };
+
+        welcomeScreen.classList.remove("active");
+        quizScreen.classList.add("active");
+        loadQuestion();
+    }
+    
+    function loadQuestion(){
+        document.getElementById('nextBtn').style.display = 'none';
+        updateLifelinesUI();
+        timeLeft = 30;
+        
+        updateProgressBar();
+        startTimer();
+        
+        const qObj = questions[currentLanguage][current];
+        document.getElementById("question").innerText = (current+1) + ". " + qObj.q;
+        const container = document.getElementById("options");
+        container.innerHTML = "";
+        qObj.options.forEach((opt, index) => {
+            const div = document.createElement("div");
+            div.className = "option";
+            div.innerHTML = `<span>${opt}</span><span class="feedback-icon"></span>`;
+            div.onclick = () => {
+                playSound('click');
+                checkAnswer(div, index);
+            };
+            container.appendChild(div);
+        });
+    }
+
+    function startTimer(){
+        clearInterval(timer);
+        const timerEl = document.getElementById("timer");
+        timerEl.classList.remove('danger');
+        timerEl.innerText = `${uiStrings[currentLanguage].timeLeft}: ${timeLeft}s`;
+        
+        timer = setInterval(() => {
+            timeLeft--;
+            timerEl.innerText = `${uiStrings[currentLanguage].timeLeft}: ${timeLeft}s`;
+            if (timeLeft <= 10) timerEl.classList.add('danger');
+            if(timeLeft <= 0){ clearInterval(timer); autoSubmit(); }
+        }, 1000);
+    }
+    
+    function checkAnswer(element, index){
+        clearInterval(timer);
+        document.getElementById('nextBtn').style.display = 'block';
+        document.querySelectorAll(".option").forEach(opt => opt.classList.add('selected'));
+        document.querySelectorAll(".lifeline-btn").forEach(btn => btn.disabled = true);
+        
+        if(index === questions[currentLanguage][current].correct){
+            playSound('correct');
+            element.classList.add("correct");
+            element.querySelector('.feedback-icon').innerText = '✓';
+            score++;
+        } else {
+            playSound('wrong');
+            element.classList.add("wrong");
+            element.querySelector('.feedback-icon').innerText = '✗';
+            document.querySelectorAll(".option")[questions[currentLanguage][current].correct].classList.add("correct");
+        }
+    }
+
+    function autoSubmit(){
+        playSound('wrong');
+        document.getElementById('nextBtn').style.display = 'block';
+        const correctOption = document.querySelectorAll(".option")[questions[currentLanguage][current].correct];
+        correctOption.classList.add("correct");
+        correctOption.querySelector('.feedback-icon').innerText = '✓';
+    }
+    
+    function nextQuestion(){
+        playSound('click');
+        if(current < questions[currentLanguage].length - 1){ current++; loadQuestion(); }
+        else { showResult(); }
+    }
+    
+    function updateProgressBar(){ document.getElementById("progress-bar").style.width = ((current + 1) / questions[currentLanguage].length) * 100 + "%"; }
+    
+    function showResult(){
+        const strings = uiStrings[currentLanguage];
+        quizScreen.classList.remove("active");
+        resultsScreen.classList.add("active");
+        
+        document.getElementById('result-title').innerText = strings.resultTitle;
+        document.getElementById('congrats-text').innerText = strings.congratsText;
+        document.getElementById('final-score-text').innerText = strings.finalScoreText;
+        document.getElementById('playAgainBtn').innerHTML = strings.playAgainBtn;
+        
+        document.getElementById('result-player-name').innerText = currentPlayerName;
+        document.getElementById('final-score-val').innerText = `${score} / ${questions[currentLanguage].length}`;
+        updateLeaderboard(currentPlayerName, score);
+        displayLeaderboard("results-leaderboard");
+    }
+    
+    function restartExam(){
+        playSound('click');
+        current = 0; score = 0;
+        document.getElementById("player-name").value = "";
+        resultsScreen.classList.remove("active");
+        welcomeScreen.classList.add("active");
+        setLanguage(currentLanguage);
+    }
+    
+    function updateLifelinesUI() {
+        document.getElementById('count-5050').innerText = lifelines.fiftyFifty;
+        document.getElementById('count-skip').innerText = lifelines.skip;
+        document.getElementById('count-hint').innerText = lifelines.hint;
+        document.getElementById('lifeline-5050').disabled = lifelines.fiftyFifty <= 0;
+        document.getElementById('lifeline-skip').disabled = lifelines.skip <= 0;
+        document.getElementById('lifeline-hint').disabled = lifelines.hint <= 0;
+    }
+
+    function useFiftyFifty() {
+        if(lifelines.fiftyFifty <= 0) return;
+        playSound('click');
+        lifelines.fiftyFifty--;
+        updateLifelinesUI();
+        
+        const correctIndex = questions[currentLanguage][current].correct;
+        const options = document.querySelectorAll(".option");
+        let wrongOptions = [];
+        options.forEach((opt, index) => {
+            if (index !== correctIndex) wrongOptions.push(opt);
+        });
+        
+        wrongOptions.sort(() => 0.5 - Math.random());
+        wrongOptions[0].classList.add('disabled');
+        wrongOptions[1].classList.add('disabled');
+    }
+
+    function useSkip() {
+        if(lifelines.skip <= 0) return;
+        playSound('click');
+        lifelines.skip--;
+        clearInterval(timer);
+        nextQuestion();
+    }
+
+    function useHint() {
+        if(lifelines.hint <= 0) return;
+        playSound('click');
+        lifelines.hint--;
+        updateLifelinesUI();
+        const correctOption = document.querySelectorAll('.option')[questions[currentLanguage][current].correct];
+        correctOption.classList.add('hint');
+        setTimeout(() => correctOption.classList.remove('hint'), 1000);
+    }
+    
+    function getLeaderboard() { return JSON.parse(localStorage.getItem('wbpQuizLeaderboard')) || []; }
+    function saveLeaderboard(board) { localStorage.setItem('wbpQuizLeaderboard', JSON.stringify(board)); }
+    function updateLeaderboard(name, newScore) { const board = getLeaderboard(); board.push({ name, score: newScore }); board.sort((a, b) => b.score - a.score); saveLeaderboard(board.slice(0, 5)); }
+    function displayLeaderboard(containerId) {
+        const container = document.getElementById(containerId);
+        const leaderboard = getLeaderboard();
+        container.innerHTML = `<h3>${uiStrings[currentLanguage].leaderboardTitle}</h3>`;
+        if (leaderboard.length === 0) {
+            container.innerHTML += `<p>${uiStrings[currentLanguage].leaderboardEmpty}</p>`;
+        } else {
+            const list = document.createElement('ol');
+            list.style.listStyle = 'none';
+            list.style.padding = '0';
+            const medals = ['🥇', '🥈', '🥉'];
+            leaderboard.forEach((entry, index) => {
+                const li = document.createElement('li');
+                li.classList.add('leaderboard-item');
+                if (index === 0) li.classList.add('gold');
+                else if (index === 1) li.classList.add('silver');
+                else if (index === 2) li.classList.add('bronze');
+                else li.classList.add('normal');
+
+                const rank = medals[index] || `${index + 1}.`;
+                li.innerHTML = `<span class="player-rank">${rank} ${entry.name}</span> <span>${entry.score} / ${questions[currentLanguage].length}</span>`;
+                list.appendChild(li);
+            });
+            container.appendChild(list);
+        }
+    }
+  </script>
+</body>
+</html>
